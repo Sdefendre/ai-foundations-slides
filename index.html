@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Foundations &amp; Recurrent-Diffusion Architecture — Research Handoff</title>
+  <style>
+    :root {
+      --bg: #0a0f1c;
+      --bg-elevated: #11182b;
+      --bg-card: #151f36;
+      --bg-code: #0b1222;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.12);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.12);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.12);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "Fira Code", Menlo, Consolas, monospace;
+      --radius: 14px;
+      --radius-sm: 9px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Background ambient glow */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(900px 500px at 12% 10%, rgba(56, 189, 248, 0.09), transparent 60%),
+        radial-gradient(800px 500px at 88% 90%, rgba(167, 139, 250, 0.08), transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Deck Viewport */
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 28px 66px;
+      z-index: 1;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1280px;
+      height: 100%;
+      max-height: 760px;
+      background: linear-gradient(180deg, rgba(17, 24, 43, 0.94), rgba(11, 16, 30, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 46px 32px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      animation: slideIn 0.22s ease-out;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.995); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Slide Header */
+    .slide-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-shrink: 0;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .eyebrow.amber { color: var(--amber); }
+    .eyebrow.violet { color: var(--violet); }
+    .eyebrow.emerald { color: var(--emerald); }
+    .eyebrow.rose { color: var(--rose); }
+
+    h1 {
+      font-size: clamp(32px, 4vw, 48px);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+    }
+
+    h2 {
+      font-size: clamp(22px, 2.5vw, 31px);
+      font-weight: 750;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+
+    h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 15px;
+      line-height: 1.5;
+      margin-top: 6px;
+    }
+
+    /* Badges & Pills */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .pill.cyan { background: var(--cyan-soft); border-color: rgba(56, 189, 248, 0.35); color: var(--cyan); }
+    .pill.emerald { background: var(--emerald-soft); border-color: rgba(52, 211, 153, 0.35); color: var(--emerald); }
+    .pill.amber { background: var(--amber-soft); border-color: rgba(251, 191, 36, 0.4); color: var(--amber); }
+    .pill.violet { background: var(--violet-soft); border-color: rgba(167, 139, 250, 0.35); color: var(--violet); }
+    .pill.rose { background: var(--rose-soft); border-color: rgba(251, 113, 133, 0.35); color: var(--rose); }
+
+    /* Body layouts */
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .split-60-40 {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+    }
+
+    .split-45-55 {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 17px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card.accent-cyan { border-top: 2px solid var(--cyan); }
+    .card.accent-emerald { border-top: 2px solid var(--emerald); }
+    .card.accent-amber { border-top: 2px solid var(--amber); }
+    .card.accent-violet { border-top: 2px solid var(--violet); }
+    .card.accent-rose { border-top: 2px solid var(--rose); }
+
+    .card p, .card li {
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--text-muted);
+    }
+
+    .card strong {
+      color: var(--text);
+      font-weight: 650;
+    }
+
+    .analogy {
+      font-size: 12.2px;
+      line-height: 1.4;
+      color: #cbd5e1;
+      background: rgba(56, 189, 248, 0.07);
+      border-left: 2.5px solid var(--cyan);
+      padding: 6px 10px;
+      border-radius: 0 7px 7px 0;
+    }
+
+    .analogy.violet {
+      background: rgba(167, 139, 250, 0.08);
+      border-left-color: var(--violet);
+    }
+
+    .analogy.emerald {
+      background: rgba(52, 211, 153, 0.08);
+      border-left-color: var(--emerald);
+    }
+
+    pre, code {
+      font-family: var(--font-mono);
+    }
+
+    pre.code {
+      background: var(--bg-code);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 11.4px;
+      line-height: 1.45;
+      color: #e2e8f0;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .kw { color: #c084fc; }
+    .fn { color: #38bdf8; }
+    .num { color: #fbbf24; }
+    .cm { color: #64748b; font-style: italic; }
+
+    /* Callout Banners */
+    .callout {
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .callout.amber {
+      background: var(--amber-soft);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: #fef3c7;
+    }
+
+    .callout.cyan {
+      background: var(--cyan-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #e0f2fe;
+    }
+
+    .callout.violet {
+      background: var(--violet-soft);
+      border: 1px solid rgba(167, 139, 250, 0.32);
+      color: #ede9fe;
+    }
+
+    .callout.rose {
+      background: var(--rose-soft);
+      border: 1px solid rgba(251, 113, 133, 0.32);
+      color: #ffe4e6;
+    }
+
+    .callout-icon {
+      font-weight: 800;
+      font-size: 14px;
+      flex-shrink: 0;
+      line-height: 1.3;
+    }
+
+    /* Lists */
+    ul.clean {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    ul.clean li {
+      position: relative;
+      padding-left: 15px;
+      font-size: 12.8px;
+      line-height: 1.42;
+      color: var(--text-muted);
+    }
+
+    ul.clean li::before {
+      content: "•";
+      position: absolute;
+      left: 2px;
+      color: var(--cyan);
+      font-weight: 900;
+    }
+
+    ul.clean.amber li::before { color: var(--amber); }
+    ul.clean.emerald li::before { color: var(--emerald); }
+    ul.clean.violet li::before { color: var(--violet); }
+    ul.clean.rose li::before { color: var(--rose); }
+
+    /* Title Slide Special */
+    .title-slide {
+      justify-content: space-between;
+      background:
+        radial-gradient(600px 360px at 85% 20%, rgba(56, 189, 248, 0.14), transparent 65%),
+        radial-gradient(500px 320px at 15% 85%, rgba(167, 139, 250, 0.12), transparent 65%),
+        linear-gradient(180deg, rgba(17, 24, 43, 0.96), rgba(10, 15, 28, 0.98));
+    }
+
+    .title-hero {
+      margin: auto 0;
+      max-width: 900px;
+    }
+
+    .title-hero h1 {
+      background: linear-gradient(135deg, #f8fafc 15%, #7dd3fc 65%, #c4b5fd 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 16px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 26px;
+    }
+
+    .meta-box {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+
+    .meta-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+
+    .meta-value {
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    /* Stat Tiles */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-tile {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--amber);
+      letter-spacing: -0.02em;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Pipeline chips */
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .pipe-step {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 11px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pipe-num {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--violet);
+      font-family: var(--font-mono);
+    }
+
+    .pipe-name {
+      font-size: 12.2px;
+      font-weight: 650;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    /* Tag cloud */
+    .tag-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .tag {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(52, 211, 153, 0.09);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      color: #d1fae5;
+    }
+
+    /* Slide Footer */
+    .slide-footer {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--text-dim);
+      flex-shrink: 0;
+    }
+
+    /* Bottom Navigation Bar */
+    .nav-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 6px 14px;
+      z-index: 20;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .nav-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .progress-wrap {
+      width: 150px;
+      height: 5px;
+      background: rgba(148, 163, 184, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--violet));
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .slide-counter {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      min-width: 46px;
+      text-align: center;
+    }
+
+    /* TTS Narration Controls */
+    .nav-divider {
+      width: 1px;
+      height: 18px;
+      background: var(--border-strong);
+      margin: 0 2px;
+    }
+
+    .nav-btn.tts-play {
+      background: var(--emerald-soft);
+      border-color: rgba(52, 211, 153, 0.4);
+      color: var(--emerald);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-btn.tts-play.playing {
+      background: rgba(52, 211, 153, 0.24);
+      border-color: var(--emerald);
+      color: #ecfdf5;
+    }
+
+    .nav-btn.active-toggle {
+      background: var(--cyan-soft);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: var(--cyan);
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      display: none;
+    }
+
+    .tts-play.playing .pulse-dot {
+      display: inline-block;
+      animation: pulse 1.1s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(0.9); opacity: 0.65; }
+      50% { transform: scale(1.3); opacity: 1; }
+    }
+
+    .audio-scrub {
+      width: 84px;
+      height: 5px;
+      background: rgba(148, 163, 184, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .audio-scrub-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--emerald);
+      border-radius: 999px;
+      transition: width 0.1s linear;
+    }
+
+    .audio-time {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      min-width: 68px;
+      text-align: center;
+    }
+
+    /* Floating Explanation Caption Drawer */
+    .caption-drawer {
+      display: none;
+      position: fixed;
+      bottom: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(860px, calc(100vw - 48px));
+      background: rgba(11, 18, 34, 0.94);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 14px;
+      padding: 13px 18px;
+      z-index: 25;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .caption-drawer.open {
+      display: block;
+    }
+
+    .caption-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--emerald);
+    }
+
+    .caption-text {
+      font-size: 13.2px;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+
+    /* Overview Modal */
+    .overview {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 10, 20, 0.94);
+      backdrop-filter: blur(10px);
+      z-index: 50;
+      padding: 36px 48px;
+      overflow-y: auto;
+    }
+
+    .overview.open {
+      display: block;
+    }
+
+    .overview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 1240px;
+      margin: 0 auto 24px;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    .thumb {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .thumb:hover {
+      transform: translateY(-2px);
+      border-color: var(--cyan);
+    }
+
+    .thumb.current {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+    }
+
+    .thumb-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+
+    .thumb-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .thumb-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 960px) {
+      .slide { padding: 24px 24px 20px; overflow-y: auto; }
+      .grid-3, .grid-4, .split-60-40, .split-45-55, .meta-grid, .pipeline {
+        grid-template-columns: 1fr;
+      }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* Print / Save to PDF */
+    @media print {
+      @page { size: landscape; margin: 0.35in; }
+      html, body { height: auto; overflow: visible; background: #0a0f1c !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .nav-bar, .overview, .caption-drawer { display: none !important; }
+      .deck { display: block; padding: 0; height: auto; }
+      .slide {
+        display: flex !important;
+        page-break-after: always;
+        break-after: page;
+        max-width: none;
+        max-height: none;
+        height: 7.4in;
+        margin-bottom: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<main class="deck" id="deck">
+
+  <!-- SLIDE 1: TITLE -->
+  <section class="slide title-slide active" data-title="Title &amp; Research Handoff" data-sub="AI foundations &amp; recurrent-diffusion overview">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span class="pill cyan">Research Handoff Deck</span>
+      <span class="pill">2026-11-30</span>
+    </div>
+
+    <div class="title-hero">
+      <div class="eyebrow">Learning Synthesis &amp; Architecture Exploration</div>
+      <h1>AI Foundations &amp; Recurrent-Diffusion Architectures</h1>
+      <p class="subtitle" style="font-size:17px; max-width:780px;">
+        A structured synthesis of neural network foundations, training mechanics, hybrid recurrent-diffusion experiments, consciousness philosophy, and next engineering milestones.
+      </p>
+
+      <div class="meta-grid">
+        <div class="meta-box">
+          <div class="meta-label">Purpose</div>
+          <div class="meta-value">Continue learning &amp; experimental architecture research without losing concepts, analogies, or open questions.</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label">Learning Approach</div>
+          <div class="meta-value">Simple conceptual explanations first → analogies → C code examples &amp; visual demonstrations.</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label">Learner Background</div>
+          <div class="meta-value">Learning C &amp; linear algebra; focused on implementing neural networks from scratch.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>Structured synthesis — not a verbatim transcript</span>
+      <span>Use ← / → keys · N to play explanation · T for notes · O for overview · P for PDF</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: AGENDA -->
+  <section class="slide" data-title="Deck Roadmap" data-sub="6 chapters from perceptrons to proposed architectures">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow">Overview</div>
+        <h2>What This Handoff Covers</h2>
+      </div>
+      <span class="pill cyan">6 Core Sections</span>
+    </div>
+
+    <div class="slide-body" style="justify-content:center;">
+      <div class="grid-3">
+        <div class="card accent-cyan">
+          <span class="pill cyan" style="width:fit-content;">01 · Foundations</span>
+          <h3>Perceptrons to Recurrent Transformers</h3>
+          <p>Core neural architectures, intuitive analogies, and minimal C snippets — from 1957 perceptrons and Game of Life to diffusion and depth recurrence.</p>
+        </div>
+        <div class="card accent-emerald">
+          <span class="pill emerald" style="width:fit-content;">02 · Training Mechanics</span>
+          <h3>How Networks Learn</h3>
+          <p>Forward pass, loss, backpropagation, and gradient descent — illustrated with a complete single-neuron C training loop.</p>
+        </div>
+        <div class="card accent-cyan">
+          <span class="pill cyan" style="width:fit-content;">03 · Hybrids &amp; Experiments</span>
+          <h3>Combining Paradigms</h3>
+          <p>RNN-Transformer hybrids, converting pretrained models to diffusion or recurrence, candidate small models, and fair benchmarking.</p>
+        </div>
+        <div class="card accent-amber">
+          <span class="pill amber" style="width:fit-content;">04 · Case Study (Unverified)</span>
+          <h3>Inkling 2 Mini</h3>
+          <p>Reported architecture claims (26B MoE, 3× looped 12-layer core), verification caveats, conceptual links, and 8 proposed research gaps.</p>
+        </div>
+        <div class="card accent-violet">
+          <span class="pill violet" style="width:fit-content;">05 · Philosophy</span>
+          <h3>Consciousness &amp; Qualia</h3>
+          <p>Intelligence vs. subjective experience, Chalmers' hard problem, IIT / GWT / RPT theories, and strict epistemic limits.</p>
+        </div>
+        <div class="card accent-rose">
+          <span class="pill rose" style="width:fit-content;">06 · Speculation &amp; Roadmap</span>
+          <h3>Proposed Architecture &amp; Next Steps</h3>
+          <p>Hypothetical 10-stage pipeline, ablation priorities, engineering risks, and the 8-step C + ML learning roadmap.</p>
+        </div>
+      </div>
+
+      <div class="callout cyan" style="margin-top:4px;">
+        <span class="callout-icon">i</span>
+        <div><strong>Guiding Principle:</strong> Always distinguish <strong>architecture</strong> from <strong>training objective</strong> and <strong>decoding strategy</strong>, label speculation explicitly, and verify unconfirmed claims against primary sources.</div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>AI Foundations &amp; Recurrent-Diffusion Handoff</span>
+      <span>Slide 2 / 13</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: FOUNDATIONS I -->
+  <section class="slide" data-title="Foundations I: Core Building Blocks" data-sub="Perceptron, Sigmoid, MLP &amp; C origins">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow">01 · Foundations</div>
+        <h2>Building Blocks: Perceptron, Sigmoid &amp; MLP</h2>
+      </div>
+      <span class="pill">C: Dennis Ritchie · C++: Bjarne Stroustrup</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-3" style="flex:1;">
+        <div class="card accent-cyan">
+          <h3>Perceptron (1957)</h3>
+          <p>Developed by <strong>Frank Rosenblatt</strong>. Weighted inputs plus a bias feed a hard threshold decision. Cannot solve nonlinearly separable problems like <strong>XOR</strong>.</p>
+          <div class="analogy"><strong>Analogy:</strong> A judge weighs evidence before reaching a verdict.</div>
+          <pre class="code"><span class="kw">double</span> z = x1*w1 + x2*w2 + bias;
+<span class="kw">int</span> y = z &gt;= <span class="num">0</span>;</pre>
+        </div>
+
+        <div class="card accent-emerald">
+          <h3>Sigmoid Activation</h3>
+          <p>Smooth, differentiable function mapping real numbers into <strong>(0, 1)</strong>. Modern alternatives include <strong>ReLU, tanh, GELU,</strong> and <strong>SiLU</strong>.</p>
+          <div class="analogy emerald"><strong>Analogy:</strong> A dimmer switch rather than a binary light switch.</div>
+          <pre class="code"><span class="kw">double</span> <span class="fn">sigmoid</span>(<span class="kw">double</span> x) {
+  <span class="kw">return</span> <span class="num">1.0</span> / (<span class="num">1.0</span> + <span class="fn">exp</span>(-x));
+}</pre>
+        </div>
+
+        <div class="card accent-violet">
+          <h3>Multilayer Perceptron (MLP)</h3>
+          <p>Stacked layers of neurons with nonlinear activations learn complex relationships. Hidden layers transform raw inputs before the final output.</p>
+          <div class="analogy violet"><strong>Analogy:</strong> Company departments or a committee processing info in stages.</div>
+          <pre class="code"><span class="kw">double</span> h1 = <span class="fn">sigmoid</span>(x1*w11 + x2*w12 + b1);
+<span class="kw">double</span> h2 = <span class="fn">sigmoid</span>(x1*w21 + x2*w22 + b2);
+<span class="kw">double</span> y  = <span class="fn">sigmoid</span>(h1*v1 + h2*v2 + b3);</pre>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <span class="callout-icon">Note</span>
+        <div><strong>Historical / Philosophy Thread:</strong> An early discussion referenced <strong>Plato</strong>, though the exact intended concept was not retained in the summary. C (Dennis Ritchie) and C++ (Bjarne Stroustrup) anchor our from-scratch implementation path.</div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>Foundations · Part 1 of 3</span>
+      <span>Slide 3 / 13</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: FOUNDATIONS II -->
+  <section class="slide" data-title="Foundations II: Local Rules &amp; Vision" data-sub="Cellular Automata, CNNs &amp; AlexNet">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow">01 · Foundations</div>
+        <h2>Local Rules, Emergence &amp; Vision</h2>
+      </div>
+      <span class="pill emerald">Spatial &amp; Local Computation</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="split-60-40" style="flex:1;">
+        <div class="card accent-emerald">
+          <h3>Cellular Automata &amp; Conway's Game of Life</h3>
+          <p>Cells update from local neighbor rules; repeated steps create emergent global patterns. Game of Life checks <strong>8 neighbors</strong>: birth with 3, survival with 2 or 3.</p>
+          <p>Use <strong>double buffering</strong> so all cells compute simultaneously before swapping grids. A <strong>Neural Cellular Automaton</strong> replaces fixed rules with a learned update network (a single perceptron cannot represent all Life rules directly).</p>
+          <div class="analogy emerald"><strong>Analogy:</strong> An ant colony — simple local behavior produces complex global patterns.</div>
+          <pre class="code">next[r][c] = neighbors == <span class="num">3</span> || (grid[r][c] &amp;&amp; neighbors == <span class="num">2</span>);
+<span class="cm">/* compute all cells before swapping buffers */</span></pre>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card accent-cyan" style="flex:1;">
+            <h3>Convolutional Neural Networks (CNN)</h3>
+            <p>Apply <strong>shared filters</strong> over local neighborhoods to detect spatial patterns; deeper layers compose simple edges into complex features.</p>
+            <div class="analogy"><strong>Analogy:</strong> A detective scanning a photograph with a magnifying glass.</div>
+          </div>
+
+          <div class="card accent-amber" style="flex:1;">
+            <h3>AlexNet (2012 ImageNet Breakthrough)</h3>
+            <p>Created by <strong>Alex Krizhevsky, Ilya Sutskever, and Geoffrey Hinton</strong> using CNNs, GPUs, and ReLU. Achieved <strong>15.3%</strong> top-5 error vs. <strong>26.2%</strong> runner-up.</p>
+            <div class="analogy" style="border-left-color:var(--amber); background:var(--amber-soft);"><strong>Analogy:</strong> The Wright brothers' airplane — proof of a transformative approach.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>Foundations · Part 2 of 3</span>
+      <span>Slide 4 / 13</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: FOUNDATIONS III -->
+  <section class="slide" data-title="Foundations III: Sequence, Parallelism &amp; Loops" data-sub="RNN, Transformer, Diffusion &amp; Recurrent Transformer">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow">01 · Foundations</div>
+        <h2>Sequences, Attention, Diffusion &amp; Recurrence</h2>
+      </div>
+      <span class="pill cyan">Architecture ≠ Objective ≠ Decoding</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-2" style="flex:1;">
+        <div class="card accent-cyan">
+          <h3>RNN (Recurrent Neural Network)</h3>
+          <p>Reuses a hidden state across sequence steps. Sequential processing and compressed memory can limit long-range recall.</p>
+          <div class="analogy"><strong>Analogy:</strong> Reading a book while keeping a running mental summary.</div>
+          <pre class="code">memory = <span class="fn">tanh</span>(input * <span class="num">0.8</span> + memory * <span class="num">0.5</span>);</pre>
+        </div>
+
+        <div class="card accent-violet">
+          <h3>Transformer (2017)</h3>
+          <p><strong>Attention</strong> relates token representations; feedforward <strong>MLPs</strong> transform them. GPT-style causal attention masks future tokens; autoregressive decoding generates tokens one by one.</p>
+          <div class="analogy violet"><strong>Analogy:</strong> A researcher consulting relevant passages of an open textbook.</div>
+        </div>
+
+        <div class="card accent-emerald">
+          <h3>Diffusion Models</h3>
+          <p>Learn to reverse corruption/noise. <strong>Masked discrete diffusion</strong> reconstructs multiple token positions per step. Parallel refinement <em>may</em> be faster than autoregressive generation, but speed is not guaranteed.</p>
+          <div class="analogy emerald"><strong>Analogy:</strong> Sculptor gradually revealing a statue vs. writer typing sequentially.</div>
+        </div>
+
+        <div class="card accent-amber">
+          <h3>Recurrent Transformer</h3>
+          <p>Reuse a transformer block across <strong>depth</strong>, or carry state across <strong>time</strong> — two distinct forms of recurrence. Repeated computation does not automatically improve performance.</p>
+          <div class="analogy" style="border-left-color:var(--amber); background:var(--amber-soft);"><strong>Analogy:</strong> A mathematician reviewing and refining a solution.</div>
+          <pre class="code"><span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; iterations; i++) state = <span class="fn">core</span>(state);</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>Foundations · Part 3 of 3</span>
+      <span>Slide 5 / 13</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: TRAINING MECHANICS -->
+  <section class="slide" data-title="How Networks Learn" data-sub="Forward pass, loss, backprop &amp; gradient descent in C">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow emerald">02 · Training Mechanics</div>
+        <h2>The 4-Step Training Loop</h2>
+      </div>
+      <span class="pill emerald">From-Scratch C Example</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-4">
+        <div class="card accent-cyan">
+          <div class="pipe-num" style="color:var(--cyan);">STEP 1</div>
+          <h3>Forward Propagation</h3>
+          <p>Compute a prediction from inputs and current weights.</p>
+          <div class="analogy">Take a test.</div>
+        </div>
+        <div class="card accent-amber">
+          <div class="pipe-num" style="color:var(--amber);">STEP 2</div>
+          <h3>Loss</h3>
+          <p>Measure the numerical error between prediction and target.</p>
+          <div class="analogy" style="border-left-color:var(--amber); background:var(--amber-soft);">Grade the test.</div>
+        </div>
+        <div class="card accent-violet">
+          <div class="pipe-num" style="color:var(--violet);">STEP 3</div>
+          <h3>Backpropagation</h3>
+          <p>Apply the chain rule backward through the graph to get parameter gradients.</p>
+          <div class="analogy violet">Trace what caused mistakes.</div>
+        </div>
+        <div class="card accent-emerald">
+          <div class="pipe-num" style="color:var(--emerald);">STEP 4</div>
+          <h3>Gradient Descent</h3>
+          <p>Update weights in the opposite direction of the gradient.</p>
+          <div class="analogy emerald">Adjust the approach.</div>
+        </div>
+      </div>
+
+      <div class="split-60-40" style="flex:1; align-items:stretch;">
+        <div class="card">
+          <h3>Minimal C Training Loop (Single Linear Neuron)</h3>
+          <pre class="code" style="flex:1; font-size:12.2px;"><span class="kw">double</span> w = <span class="num">0.5</span>; <span class="cm">// input = 2, target = 4, lr = 0.1</span>
+<span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; <span class="num">100</span>; i++) {
+    <span class="kw">double</span> prediction = <span class="num">2.0</span> * w;
+    <span class="kw">double</span> error      = prediction - <span class="num">4.0</span>;       <span class="cm">// Loss = (pred - target)^2</span>
+    <span class="kw">double</span> gradient   = <span class="num">2.0</span> * error * <span class="num">2.0</span>;      <span class="cm">// dL/dw = 2*(pred-target)*input</span>
+    w -= <span class="num">0.1</span> * gradient;
+}</pre>
+        </div>
+        <div class="card accent-emerald">
+          <h3>Expected Outcome &amp; Scope</h3>
+          <ul class="clean emerald">
+            <li><strong>Setup:</strong> <code>input = 2</code>, <code>target = 4</code>, <code>w₀ = 0.5</code>, <code>lr = 0.1</code>.</li>
+            <li><strong>Convergence:</strong> Weight <code>w</code> approaches <strong>2.0</strong>; prediction approaches <strong>4.0</strong>.</li>
+            <li><strong>Important Scope Note:</strong> This is a single linear neuron without bias — a minimal illustration of gradient descent, not a full multilayer backpropagation engine.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>Training Mechanics · Worked C Example</span>
+      <span>Slide 6 / 13</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: ARCHITECTURE HYBRIDS -->
+  <section class="slide" data-title="Architecture Hybrids" data-sub="Combining attention, recurrence &amp; diffusion">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow">03 · Architecture Hybrids</div>
+        <h2>Adapting &amp; Combining Paradigms</h2>
+      </div>
+      <span class="pill cyan">Pretrained Adaptation Paths</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-2" style="flex:1;">
+        <div class="card accent-cyan">
+          <h3>RNN + Transformer Hybrids</h3>
+          <p>Combine attention with recurrent memory or gated recurrence to balance long-range recall and efficiency.</p>
+          <ul class="clean">
+            <li><strong>Examples discussed:</strong> RWKV, Griffin, RecurrentGemma.</li>
+            <li><strong>Jamba note:</strong> Uses <strong>Mamba state-space layers</strong>, not classical RNNs.</li>
+          </ul>
+        </div>
+
+        <div class="card accent-emerald">
+          <h3>Convert Pretrained → Diffusion</h3>
+          <ul class="clean emerald">
+            <li>Reuse pretrained weights and modify attention masking as appropriate.</li>
+            <li>Train with a <strong>denoising / masked reconstruction</strong> objective.</li>
+            <li>Implement an <strong>iterative decoding</strong> loop at inference.</li>
+            <li><em>DiffuLLaMA was mentioned as an example — verify its exact method before citing.</em></li>
+          </ul>
+        </div>
+
+        <div class="card accent-violet">
+          <h3>Convert Pretrained → Recurrent</h3>
+          <ul class="clean violet">
+            <li>Select and reuse core transformer blocks across repeated passes.</li>
+            <li>Add explicit <strong>state / loop interfaces</strong> between iterations.</li>
+            <li>Adapt/train the model for iterative refinement — <strong>simply inserting a loop is not enough</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="card accent-amber">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">Combine Both (Outer + Inner Loops)</h3>
+            <span class="pill amber">Speculative</span>
+          </div>
+          <p><strong>Outer diffusion loop</strong> refines output tokens in parallel; <strong>inner depth-recurrent transformer</strong> refines hidden representations.</p>
+          <div class="callout amber" style="margin-top:auto;">
+            <span class="callout-icon">!</span>
+            <div>This is a <strong>proposed experiment</strong>, not a proven improvement.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>Architecture Hybrids · Pathways &amp; Caveats</span>
+      <span>Slide 7 / 13</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: EXPERIMENT DESIGN -->
+  <section class="slide" data-title="Experimental Benchmark Plan" data-sub="Candidate models, matched compute &amp; evaluation metrics">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow emerald">03 · Experimental Design</div>
+        <h2>Controlled Comparison Under Matched Compute</h2>
+      </div>
+      <span class="pill emerald">Start Small · Verify Licenses</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="card">
+        <h3>Candidate Starting Models</h3>
+        <div class="grid-4" style="margin-top:4px;">
+          <div class="stat-tile"><div class="stat-num" style="color:var(--cyan); font-size:16px;">SmolLM2-135M</div><div class="stat-label">Ultra-lightweight</div></div>
+          <div class="stat-tile"><div class="stat-num" style="color:var(--cyan); font-size:16px;">Qwen3-0.6B</div><div class="stat-label">Sub-billion</div></div>
+          <div class="stat-tile"><div class="stat-num" style="color:var(--cyan); font-size:16px;">TinyLlama-1.1B</div><div class="stat-label">~1B class</div></div>
+          <div class="stat-tile"><div class="stat-num" style="color:var(--cyan); font-size:16px;">Llama-3.2-1B</div><div class="stat-label">~1B class</div></div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="flex:1;">
+        <div class="card accent-cyan">
+          <h3>4 Experimental Arms (Matched Compute)</h3>
+          <ul class="clean">
+            <li><strong>1. Original Baseline:</strong> Unmodified pretrained checkpoint.</li>
+            <li><strong>2. Recurrent Adaptation:</strong> Looped core blocks + adapted state interface.</li>
+            <li><strong>3. Diffusion Adaptation:</strong> Masked denoising objective + iterative decoder.</li>
+            <li><strong>4. Combined Architecture (Optional):</strong> Outer diffusion + inner depth recurrence.</li>
+          </ul>
+        </div>
+
+        <div class="card accent-emerald">
+          <h3>What to Measure &amp; Verify</h3>
+          <ul class="clean emerald">
+            <li><strong>Metrics:</strong> Output quality, inference latency, memory footprint, training cost, and robustness.</li>
+            <li><strong>Fairness:</strong> Hold training and inference compute budgets comparable across arms.</li>
+            <li><strong>Pre-flight checks:</strong> Start small; verify model licenses and hardware requirements before scaling.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>Experimental Design · Controlled Ablations</span>
+      <span>Slide 8 / 13</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: INKLING 2 MINI -->
+  <section class="slide" data-title="Case Study: Inkling 2 Mini (Unverified)" data-sub="Reported claims, architecture diagram &amp; verification caveats">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow amber">04 · Case Study (Unverified Claims)</div>
+        <h2>Inkling 2 Mini — Reported Architecture</h2>
+      </div>
+      <span class="pill amber">Unverified · Verify Primary Sources</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="callout amber">
+        <span class="callout-icon">⚠</span>
+        <div><strong>Verification Status:</strong> These figures come from earlier assistant responses and were <strong>not independently verified</strong> during this handoff. Do not treat as confirmed facts until checked against primary sources.</div>
+      </div>
+
+      <!-- Architecture SVG -->
+      <div class="card" style="padding:12px 16px;">
+        <svg viewBox="0 0 980 118" width="100%" height="96" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+            </marker>
+            <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24" />
+            </marker>
+          </defs>
+          <!-- Input -->
+          <rect x="8" y="34" width="96" height="46" rx="10" fill="#0b1222" stroke="#475569" stroke-width="1.5"/>
+          <text x="56" y="61" fill="#e2e8f0" font-size="13" font-weight="600" text-anchor="middle" font-family="sans-serif">Input</text>
+          <line x1="104" y1="57" x2="144" y2="57" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- Prelude -->
+          <rect x="148" y="26" width="154" height="62" rx="10" fill="#13233b" stroke="#38bdf8" stroke-width="1.6"/>
+          <text x="225" y="52" fill="#f8fafc" font-size="13.5" font-weight="700" text-anchor="middle" font-family="sans-serif">Prelude</text>
+          <text x="225" y="72" fill="#94a3b8" font-size="11.5" text-anchor="middle" font-family="sans-serif">6 physical layers</text>
+          <line x1="302" y1="57" x2="352" y2="57" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- Looped Core -->
+          <rect x="356" y="20" width="246" height="74" rx="12" fill="#241e12" stroke="#fbbf24" stroke-width="2"/>
+          <text x="479" y="48" fill="#fef3c7" font-size="14" font-weight="700" text-anchor="middle" font-family="sans-serif">Reused Core (12 layers)</text>
+          <text x="479" y="68" fill="#fbbf24" font-size="11.5" font-weight="600" text-anchor="middle" font-family="sans-serif">× 3 passes = 36 layer visits</text>
+          <path d="M 556 20 C 556 2, 402 2, 402 20" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrowAmber)"/>
+
+          <line x1="602" y1="57" x2="652" y2="57" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- Final -->
+          <rect x="656" y="26" width="154" height="62" rx="10" fill="#13233b" stroke="#38bdf8" stroke-width="1.6"/>
+          <text x="733" y="52" fill="#f8fafc" font-size="13.5" font-weight="700" text-anchor="middle" font-family="sans-serif">Final / Decoder</text>
+          <text x="733" y="72" fill="#94a3b8" font-size="11.5" text-anchor="middle" font-family="sans-serif">6 physical layers</text>
+          <line x1="810" y1="57" x2="852" y2="57" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- Output -->
+          <rect x="856" y="34" width="114" height="46" rx="10" fill="#0b1222" stroke="#34d399" stroke-width="1.5"/>
+          <text x="913" y="61" fill="#d1fae5" font-size="13" font-weight="600" text-anchor="middle" font-family="sans-serif">Output</text>
+        </svg>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-tile"><div class="stat-num">26B</div><div class="stat-label">Reported params (Thinking Machines Lab, 2026-11-20)</div></div>
+        <div class="stat-tile"><div class="stat-num">1M</div><div class="stat-label">Reported context tokens</div></div>
+        <div class="stat-tile"><div class="stat-num">24 → 48</div><div class="stat-label">Physical → effective layer visits</div></div>
+        <div class="stat-tile"><div class="stat-num">8 / 128</div><div class="stat-label">Selected experts per token per visit</div></div>
+      </div>
+
+      <div class="split-60-40">
+        <div class="card">
+          <h3>Other Reported Claims &amp; Unverified URLs</h3>
+          <ul class="clean amber">
+            <li><strong>Features:</strong> Sigmoid expert routing, short convolutions, cross-loop retrieval, autoregressive generation.</li>
+            <li><strong>Efficiency &amp; Loops:</strong> Claimed &gt;1.5× compute needed for non-looping match; variable-loop checkpoint plateauing &gt;3 passes (sequential tasks up to 10); task horizon 16s (1 pass) vs. 37s (3 passes) at 50% reliability.</li>
+            <li><strong>URLs to verify:</strong> <code>thinkingmachines.ai/news/inkling-2-mini/</code> · <code>goodfire.com/research/interpreting-inkling-2-mini/</code> · <code>huggingface.co/.../inkling2_loop</code></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Conceptual Pseudocode</h3>
+          <pre class="code" style="flex:1;">state = <span class="fn">prelude</span>(input);
+message = empty_state;
+<span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; <span class="num">3</span>; i++)
+  message = <span class="fn">core</span>(state, message);
+output = <span class="fn">decoder</span>(message);</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>Inkling 2 Mini · Claims Require Primary-Source Verification</span>
+      <span>Slide 9 / 13</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: INKLING CONNECTIONS & GAPS -->
+  <section class="slide" data-title="Inkling: Connections &amp; Research Gaps" data-sub="How foundations connect + 8 proposed extensions">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow amber">04 · Case Study Follow-Up</div>
+        <h2>Conceptual Connections &amp; Proposed Research Gaps</h2>
+      </div>
+      <span class="pill amber">Proposed Extensions, Not Omissions</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="card accent-cyan">
+        <h3>How Inkling Connects to Earlier Foundations</h3>
+        <p><strong>Perceptrons &amp; MLP experts</strong> supply core computation · <strong>Attention</strong> integrates global context · <strong>Convolutions</strong> process local patterns · <strong>Depth recurrence</strong> reuses weights across passes. <em>(Cellular automata share the principle of iterative updates, but are not the same architecture.)</em></p>
+      </div>
+
+      <div class="grid-2" style="flex:1;">
+        <div class="card accent-amber">
+          <h3>Compute, Memory &amp; Decoding Gaps</h3>
+          <ul class="clean amber">
+            <li><strong>1. Adaptive Stopping:</strong> Learned stopping policies &amp; dynamic compute allocation.</li>
+            <li><strong>2. Pass Dynamics:</strong> Diminishing returns and strategy changes between passes.</li>
+            <li><strong>3. Temporal Memory:</strong> Persistent memory across interactions (distinct from depth recurrence).</li>
+            <li><strong>4. Parallel Decoding:</strong> Diffusion-based parallel output generation.</li>
+          </ul>
+        </div>
+
+        <div class="card accent-violet">
+          <h3>Learning, Interpretability &amp; Control Gaps</h3>
+          <ul class="clean violet">
+            <li><strong>5. Continual Learning:</strong> Controlled updates without catastrophic forgetting.</li>
+            <li><strong>6. Interpretability:</strong> Mechanistic interpretability of individual recurrent loops.</li>
+            <li><strong>7. Verification:</strong> Error detection, verification &amp; avoiding repetitive reasoning.</li>
+            <li><strong>8. Metacognition:</strong> Self-monitoring — <em>without equating it with consciousness</em>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout amber">
+        <span class="callout-icon">Note</span>
+        <div><strong>Caveat:</strong> These 8 items are <em>proposed research extensions</em>, not established omissions or failures of the paper.</div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>Inkling 2 Mini · Research Opportunities</span>
+      <span>Slide 10 / 13</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: CONSCIOUSNESS & QUALIA -->
+  <section class="slide" data-title="Consciousness, Qualia &amp; Epistemic Limits" data-sub="Theories of consciousness vs. intelligence">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow violet">05 · Philosophy &amp; Epistemology</div>
+        <h2>Consciousness, Qualia &amp; Epistemic Limits</h2>
+      </div>
+      <span class="pill violet">Intelligence ≠ Consciousness</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="grid-2">
+        <div class="card accent-violet">
+          <h3>Core Definitions</h3>
+          <p><strong>Consciousness:</strong> Subjective experience and awareness. (Self-awareness and introspection are related, not required by every definition.)</p>
+          <p><strong>Qualia:</strong> Subjective qualities of experience — redness, pain, taste.</p>
+          <div class="analogy violet"><strong>Analogy:</strong> A temperature sensor measures cold; a human <em>experiences</em> cold.</div>
+        </div>
+
+        <div class="card accent-cyan">
+          <h3>The Hard Problem &amp; Research Features</h3>
+          <p><strong>David Chalmers' Hard Problem:</strong> Why does physical information processing give rise to subjective experience at all? Problem-solving does not establish consciousness.</p>
+          <p><strong>Possible research features (not proof):</strong> Multimodal perception · Persistent memory · Recurrent processing · Self-model · Internal state monitoring · Autonomous goals.</p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>Integrated Information Theory</h3>
+          <div class="analogy violet">Orchestra functioning as a unified whole.</div>
+        </div>
+        <div class="card">
+          <h3>Global Workspace Theory</h3>
+          <div class="analogy">Departments sharing a central information board.</div>
+        </div>
+        <div class="card">
+          <h3>Recurrent Processing Theory</h3>
+          <div class="analogy emerald">Feedback loops allow information to be processed again.</div>
+        </div>
+      </div>
+
+      <div class="callout rose">
+        <span class="callout-icon">!</span>
+        <div><strong>Epistemic Limit:</strong> No reliable evidence establishes that current AI experiences qualia, and whether artificial consciousness is possible remains unresolved. Verbal reports, recurrence, memory, and self-monitoring are <strong>not sufficient proof</strong>.</div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>Consciousness &amp; Epistemology</span>
+      <span>Slide 11 / 13</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: PROPOSED RESEARCH ARCHITECTURE -->
+  <section class="slide" data-title="Proposed Research Architecture" data-sub="Hypothetical 10-stage pipeline, priorities &amp; risks">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow rose">06 · Speculative Architecture</div>
+        <h2>Proposed Research Pipeline (Hypothetical)</h2>
+      </div>
+      <span class="pill rose">Not Validated · Not a Consciousness Recipe</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="pipeline">
+        <div class="pipe-step"><span class="pipe-num">01</span><span class="pipe-name">Multimodal Input</span></div>
+        <div class="pipe-step"><span class="pipe-num">02</span><span class="pipe-name">Local Conv Features (where useful)</span></div>
+        <div class="pipe-step"><span class="pipe-num">03</span><span class="pipe-name">Transformer Attention</span></div>
+        <div class="pipe-step"><span class="pipe-num">04</span><span class="pipe-name">MLP or Mixture of Experts</span></div>
+        <div class="pipe-step" style="border-color:rgba(251,191,36,0.45);"><span class="pipe-num" style="color:var(--amber);">05</span><span class="pipe-name">Depth-Recurrent Reasoning Core</span></div>
+        <div class="pipe-step" style="border-color:rgba(251,191,36,0.45);"><span class="pipe-num" style="color:var(--amber);">06</span><span class="pipe-name">Metacognitive Controller &amp; Stopping</span></div>
+        <div class="pipe-step"><span class="pipe-num">07</span><span class="pipe-name">Persistent Temporal Memory</span></div>
+        <div class="pipe-step"><span class="pipe-num">08</span><span class="pipe-name">Controlled Experience Learning (opt.)</span></div>
+        <div class="pipe-step" style="border-color:rgba(52,211,153,0.45);"><span class="pipe-num" style="color:var(--emerald);">09</span><span class="pipe-name">Diffusion Decoder (Outer Loop)</span></div>
+        <div class="pipe-step" style="border-color:rgba(56,189,248,0.45);"><span class="pipe-num" style="color:var(--cyan);">10</span><span class="pipe-name">Output</span></div>
+      </div>
+
+      <div class="grid-2" style="flex:1;">
+        <div class="card accent-emerald">
+          <h3>Recommended Research Priority</h3>
+          <p style="font-size:14px; color:var(--text);">
+            <strong>1. Start with adaptive recurrence + learned progress monitoring.</strong>
+          </p>
+          <p>
+            <strong>2. Isolate effects via ablations:</strong> Only add persistent temporal memory and diffusion decoding after measuring the core loop's value independently.
+          </p>
+        </div>
+
+        <div class="card accent-rose">
+          <h3>Key Risks &amp; Failure Modes</h3>
+          <ul class="clean rose">
+            <li>Compute overhead &amp; unstable repeated dynamics</li>
+            <li>Poor calibration of stopping decisions</li>
+            <li>Catastrophic forgetting &amp; memory contamination</li>
+            <li>Confusing simulated introspection with subjective experience</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>Proposed Architecture · Hypothetical &amp; Unvalidated</span>
+      <span>Slide 12 / 13</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 13: LEARNING ROADMAP -->
+  <section class="slide" data-title="Learning Roadmap" data-sub="14 explored topics &amp; 8 next milestones">
+    <div class="slide-header">
+      <div>
+        <div class="eyebrow emerald">06 · Learning Roadmap</div>
+        <h2>Progress So Far &amp; Next Milestones</h2>
+      </div>
+      <span class="pill emerald">Theory → C Implementation</span>
+    </div>
+
+    <div class="slide-body">
+      <div class="split-45-55" style="flex:1;">
+        <div class="card accent-emerald">
+          <h3>Explored (14 Topics)</h3>
+          <div class="tag-cloud" style="margin-top:4px;">
+            <span class="tag">Perceptrons</span>
+            <span class="tag">Activations</span>
+            <span class="tag">MLPs</span>
+            <span class="tag">Cellular automata</span>
+            <span class="tag">CNNs</span>
+            <span class="tag">AlexNet</span>
+            <span class="tag">RNNs</span>
+            <span class="tag">Transformers</span>
+            <span class="tag">Diffusion</span>
+            <span class="tag">Hybrid architectures</span>
+            <span class="tag">Loss functions (intro)</span>
+            <span class="tag">Gradient descent (intro)</span>
+            <span class="tag">Backpropagation (intro)</span>
+            <span class="tag">Consciousness &amp; qualia</span>
+          </div>
+        </div>
+
+        <div class="card accent-cyan">
+          <h3>Up Next (8 Milestones)</h3>
+          <ul class="clean">
+            <li><strong>1. Math:</strong> Chain rule &amp; multilayer backpropagation</li>
+            <li><strong>2. Optimization:</strong> Gradient descent &amp; learning-rate experiments</li>
+            <li><strong>3. Representations:</strong> Embeddings</li>
+            <li><strong>4. Attention:</strong> Query / Key / Value mechanics</li>
+            <li><strong>5. Scaling:</strong> Mixture of Experts (MoE)</li>
+            <li><strong>6. Build in C:</strong> Implement &amp; train an MLP from scratch</li>
+            <li><strong>7. Build in C:</strong> Implement a small recurrent network</li>
+            <li><strong>8. Research Toy:</strong> Build a toy transformer &amp; compare recurrent vs. diffusion variants</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="slide-footer">
+      <span>End of Deck · Press O for slide overview or P to export PDF</span>
+      <span>Slide 13 / 13</span>
+    </div>
+  </section>
+
+</main>
+
+<!-- Floating Explanation Caption Drawer -->
+<aside class="caption-drawer" id="captionDrawer" aria-live="polite">
+  <div class="caption-head">
+    <span id="captionLabel">Slide 1 Explanation (Neural TTS)</span>
+    <button class="nav-btn" id="closeCaptionBtn" style="padding:2px 9px; font-size:11px;">Hide (T)</button>
+  </div>
+  <div class="caption-text" id="captionText"></div>
+</aside>
+
+<!-- Hidden Audio Element for Neural TTS -->
+<audio id="ttsAudio" preload="auto"></audio>
+
+<!-- Bottom Navigation Bar -->
+<nav class="nav-bar" aria-label="Slide controls">
+  <button class="nav-btn" id="prevBtn" title="Previous (←)">←</button>
+  <div class="progress-wrap" id="progressBar" title="Click to jump">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+  <span class="slide-counter" id="counter">1 / 13</span>
+  <button class="nav-btn" id="nextBtn" title="Next (→ / Space)">→</button>
+
+  <span class="nav-divider"></span>
+
+  <button class="nav-btn tts-play" id="ttsPlayBtn" title="Play / Pause TTS Explanation (N)">
+    <span class="pulse-dot"></span>
+    <span id="ttsPlayLabel">▶ Explain</span>
+  </button>
+  <div class="audio-scrub" id="audioScrub" title="Seek explanation">
+    <div class="audio-scrub-fill" id="audioScrubFill"></div>
+  </div>
+  <span class="audio-time" id="audioTime">0:00 / 0:00</span>
+  <button class="nav-btn" id="speedBtn" title="Playback speed">1.0×</button>
+  <button class="nav-btn" id="autoBtn" title="Auto-play &amp; auto-advance slides">Auto: Off</button>
+  <button class="nav-btn" id="captionBtn" title="Show / Hide spoken transcript (T)">Notes</button>
+
+  <span class="nav-divider"></span>
+
+  <button class="nav-btn" id="overviewBtn" title="Slide Overview (O)">Grid</button>
+  <button class="nav-btn" id="printBtn" title="Print / Save PDF (P)">PDF</button>
+</nav>
+
+<!-- Slide Overview Modal -->
+<div class="overview" id="overview" role="dialog" aria-label="Slide overview">
+  <div class="overview-header">
+    <div>
+      <div class="eyebrow">Slide Overview</div>
+      <h2 style="font-size:22px;">Jump to Any Slide</h2>
+    </div>
+    <button class="nav-btn" id="closeOverview">Close (Esc)</button>
+  </div>
+  <div class="overview-grid" id="overviewGrid"></div>
+</div>
+
+<script>
+  (() => {
+    const NARRATIONS = [
+      "Welcome to the AI Foundations and Recurrent-Diffusion Architecture handoff deck. The goal here is to carry forward your learning and architecture research without losing any of the core ideas, analogies, or open questions. Because you're learning C and linear algebra with the aim of building neural networks from scratch, we follow a simple pattern throughout: plain concepts first, intuitive analogies next, and then compact C code and visuals.",
+      "Here is our six-part roadmap. We start with core building blocks, from nineteen-fifties perceptrons all the way to transformers, diffusion, and depth recurrence. Then we walk through how networks actually learn in C, explore hybrid architectures and fair experiments, examine the unverified Inkling 2 Mini claims, unpack consciousness and its epistemic limits, and finish with a hypothetical research pipeline and your next eight learning milestones. Keep one rule in mind as we go: always separate a model's architecture from its training objective and its decoding strategy.",
+      "Let's start with the basic building blocks. In 1957, Frank Rosenblatt introduced the perceptron: you multiply inputs by weights, add a bias, and pass a threshold, just like a judge weighing evidence to reach a yes-or-no verdict. One perceptron alone can't solve nonlinear problems like XOR. To make learning smooth and differentiable, we use activations like sigmoid, which works like a dimmer switch instead of a binary light switch. Stacking layers of these neurons creates a multilayer perceptron, or MLP — think of company departments processing information in stages. And as a quick historical nod, Dennis Ritchie created C, Bjarne Stroustrup created C plus plus, and an earlier thread touched on Plato, though the exact philosophical note wasn't kept.",
+      "Next, how simple local rules create global intelligence. In cellular automata like Conway's Game of Life, every cell looks at its eight neighbors and updates at the same time — which is why in C you use double buffering before swapping grids. It's like an ant colony: simple local rules produce complex global behavior. Neural cellular automata replace those fixed rules with a learned network, since a single perceptron can't capture all of Life's rules. Convolutional neural networks take that local-neighborhood idea to images, sliding shared filters like a detective scanning a photo with a magnifying glass. In 2012, AlexNet combined CNNs, GPUs, and ReLU to slash ImageNet top-five error from 26.2 percent down to 15.3 percent — the Wright brothers moment for modern deep learning.",
+      "Now let's compare four sequence and refinement paradigms. An RNN carries a running hidden state step by step, like keeping a mental summary while reading a book, though compressing everything into one vector limits long-range recall. Transformers, introduced in 2017, use attention to let tokens consult each other directly — like a researcher flipping through an open textbook — while GPT-style causal masking generates one token at a time. Diffusion models work differently: they learn to reverse noise, and masked discrete diffusion can reconstruct many tokens in parallel, like a sculptor revealing a statue rather than a writer typing left to right — though parallel steps don't automatically guarantee faster speed. Finally, recurrent transformers either loop a block across depth or carry state across time, like a mathematician refining a solution — and again, extra passes don't automatically mean better results.",
+      "How does a network actually learn? Four steps in a loop. First, forward propagation makes a prediction — taking the test. Second, the loss function measures the error — grading the test. Third, backpropagation uses the chain rule backward through the computation graph to trace which weights caused the mistake. Fourth, gradient descent nudges each weight opposite the gradient to improve next time. Look at the C loop on the left: starting from weight 0.5 with input 2 and target 4, after 100 steps the weight converges toward 2 and the prediction toward 4. Just note the scope: this is a single linear neuron without bias, not a full multilayer backprop implementation.",
+      "Once you understand the base paradigms, you can combine them. RNN-Transformer hybrids like RWKV, Griffin, and RecurrentGemma blend attention with recurrent memory — and Jamba mixes attention with Mamba state-space layers, which aren't classical RNNs. You can also adapt pretrained models: to convert one to diffusion, you reuse the weights, adjust attention masking, train a masked denoising objective, and decode iteratively — DiffuLLaMA was mentioned here, though its exact method should be verified before citing. Converting to recurrence means reusing core blocks with a state interface and actually training for repeated passes; simply slapping on a loop isn't enough. Combining both — an outer diffusion loop over tokens with an inner depth-recurrent core — is an intriguing speculative proposal, not a proven win.",
+      "To test these ideas rigorously, we need a fair, small-scale benchmark. Good starting checkpoints include SmolLM2-135M, Qwen3-0.6B, TinyLlama-1.1B, and Llama-3.2-1B. Under matched compute, you compare four arms: the unmodified baseline, a recurrent adaptation, a diffusion adaptation, and optionally the combined architecture. Don't just track accuracy — measure latency, memory usage, training cost, and robustness. Start small, and always verify model licenses and hardware requirements before scaling up.",
+      "Now for our case study on Inkling 2 Mini — and let's flag this clearly up front: all of these claims come from earlier assistant responses and have not been independently verified, so treat them as unconfirmed until you check the primary sources. As reported, Thinking Machines Lab released a 26-billion-parameter model with a 1-million-token context window. Look at the diagram: 6 prelude layers feed into a 12-layer core that loops 3 times, followed by 6 final layers — turning 24 physical layers into 48 effective layer visits, with 8 of 128 experts selected per token per visit. Other unverified claims include sigmoid routing, short convolutions, over 1.5x training compute efficiency versus a non-looped baseline, and a variable-loop checkpoint whose task horizon jumped from 16 to 37 seconds at three passes. Check the three listed URLs directly before relying on any of these numbers.",
+      "Even before verifying every spec, Inkling 2 Mini ties together our earlier foundations: MLP experts do the core compute, attention integrates context, convolutions handle local patterns, and depth recurrence reuses weights — sharing the iterative spirit of cellular automata while remaining a very different architecture. Looking ahead, we listed eight proposed research extensions — not proven omissions of the paper, just fertile directions: learned adaptive stopping, understanding diminishing returns across passes, adding persistent temporal memory across interactions, parallel diffusion decoding, continual learning without catastrophic forgetting, mechanistic interpretability of each loop, error verification, and metacognitive self-monitoring — without confusing that with consciousness.",
+      "That brings us to consciousness and qualia. Problem-solving intelligence does not imply subjective experience. Qualia are the felt qualities of experience, like redness or pain — a temperature sensor measures cold, whereas a human actually feels cold. David Chalmers calls this the Hard Problem: why should physical information processing give rise to inner experience at all? Three major theories offer different lenses: Integrated Information Theory compares consciousness to a unified orchestra; Global Workspace Theory compares it to departments sharing a central bulletin board; and Recurrent Processing Theory highlights feedback loops. Crucially, there is no reliable evidence that current AI experiences qualia — and verbal claims, memory, recurrence, or self-monitoring are never sufficient proof.",
+      "Here is the hypothetical ten-stage research pipeline we sketched — clearly labeled as unvalidated speculation, and definitely not a recipe for consciousness. Information flows from multimodal input through optional local convolutions, transformer attention, and MLP or mixture-of-experts blocks, into a depth-recurrent reasoning core governed by a learned metacognitive stopping controller, paired with persistent temporal memory, optional experience learning, and an outer diffusion decoder. The smart research priority is disciplined ablations: test adaptive recurrence and progress monitoring first, and only layer in memory and diffusion once their individual effects are clear. Watch closely for compute overhead, unstable loops, miscalibrated stopping, forgetting, memory contamination, and mistaking simulated introspection for real experience.",
+      "Finally, look how far you've come and what's next. You've already explored fourteen foundational topics — from perceptrons, cellular automata, and AlexNet to transformers, diffusion, introductory backprop, and consciousness. Your next eight milestones move from theory directly into C code: mastering the chain rule and multilayer backpropagation, running learning-rate experiments, understanding embeddings, query-key-value attention, and mixture of experts, then coding and training an MLP and a small recurrent network from scratch in C, and ultimately building a toy transformer to compare recurrent and diffusion variants head to head. Ready whenever you want to dive into milestone one!"
+    ];
+
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const overviewBtn = document.getElementById('overviewBtn');
+    const printBtn = document.getElementById('printBtn');
+    const closeOverview = document.getElementById('closeOverview');
+    const overview = document.getElementById('overview');
+    const overviewGrid = document.getElementById('overviewGrid');
+    const counter = document.getElementById('counter');
+    const progressFill = document.getElementById('progressFill');
+    const progressBar = document.getElementById('progressBar');
+
+    // TTS elements
+    const audio = document.getElementById('ttsAudio');
+    const ttsPlayBtn = document.getElementById('ttsPlayBtn');
+    const ttsPlayLabel = document.getElementById('ttsPlayLabel');
+    const audioScrub = document.getElementById('audioScrub');
+    const audioScrubFill = document.getElementById('audioScrubFill');
+    const audioTime = document.getElementById('audioTime');
+    const speedBtn = document.getElementById('speedBtn');
+    const autoBtn = document.getElementById('autoBtn');
+    const captionBtn = document.getElementById('captionBtn');
+    const closeCaptionBtn = document.getElementById('closeCaptionBtn');
+    const captionDrawer = document.getElementById('captionDrawer');
+    const captionLabel = document.getElementById('captionLabel');
+    const captionText = document.getElementById('captionText');
+
+    let index = 0;
+    let autoPlay = false;
+    let autoAdvanceTimer = null;
+    const speeds = [1.0, 1.25, 1.5, 0.85];
+    let speedIdx = 0;
+
+    function fmtTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function audioSrcFor(i) {
+      return `./audio/slide-${String(i + 1).padStart(2, '0')}.mp3`;
+    }
+
+    function syncPlayUI() {
+      const playing = !audio.paused && !audio.ended;
+      ttsPlayBtn.classList.toggle('playing', playing);
+      ttsPlayLabel.textContent = playing ? '⏸ Pause' : '▶ Explain';
+    }
+
+    function loadAudioForSlide(shouldPlay) {
+      clearTimeout(autoAdvanceTimer);
+      const src = audioSrcFor(index);
+      if (audio.getAttribute('src') !== src) {
+        audio.src = src;
+        audio.load();
+      } else {
+        audio.currentTime = 0;
+      }
+      audio.playbackRate = speeds[speedIdx];
+      audioScrubFill.style.width = '0%';
+      audioTime.textContent = '0:00 / 0:00';
+      if (shouldPlay) {
+        audio.play().catch(() => {});
+      } else {
+        audio.pause();
+      }
+      syncPlayUI();
+    }
+
+    function togglePlay() {
+      clearTimeout(autoAdvanceTimer);
+      if (audio.paused || audio.ended) {
+        if (audio.ended) audio.currentTime = 0;
+        audio.playbackRate = speeds[speedIdx];
+        audio.play().catch(() => {});
+      } else {
+        audio.pause();
+      }
+      syncPlayUI();
+    }
+
+    function buildOverview() {
+      overviewGrid.innerHTML = '';
+      slides.forEach((s, i) => {
+        const card = document.createElement('div');
+        card.className = 'thumb' + (i === index ? ' current' : '');
+        card.innerHTML = `
+          <div class="thumb-num">SLIDE ${String(i + 1).padStart(2, '0')}</div>
+          <div class="thumb-title">${s.dataset.title || 'Slide ' + (i + 1)}</div>
+          <div class="thumb-sub">${s.dataset.sub || ''}</div>
+        `;
+        card.addEventListener('click', () => {
+          goTo(i);
+          toggleOverview(false);
+        });
+        overviewGrid.appendChild(card);
+      });
+    }
+
+    function update(triggerAudio = true) {
+      slides.forEach((s, i) => s.classList.toggle('active', i === index));
+      counter.textContent = `${index + 1} / ${slides.length}`;
+      progressFill.style.width = `${((index + 1) / slides.length) * 100}%`;
+      prevBtn.disabled = index === 0;
+      nextBtn.disabled = index === slides.length - 1;
+      history.replaceState(null, '', `#slide-${index + 1}`);
+      captionLabel.textContent = `Slide ${index + 1} Explanation — ${slides[index].dataset.title || ''}`;
+      captionText.textContent = NARRATIONS[index] || '';
+      if (overview.classList.contains('open')) buildOverview();
+      if (triggerAudio) loadAudioForSlide(autoPlay);
+    }
+
+    function goTo(i) {
+      index = Math.max(0, Math.min(slides.length - 1, i));
+      update(true);
+    }
+
+    function toggleOverview(force) {
+      const open = force !== undefined ? force : !overview.classList.contains('open');
+      overview.classList.toggle('open', open);
+      if (open) buildOverview();
+    }
+
+    function toggleCaptions(force) {
+      const open = force !== undefined ? force : !captionDrawer.classList.contains('open');
+      captionDrawer.classList.toggle('open', open);
+      captionBtn.classList.toggle('active-toggle', open);
+    }
+
+    // Audio event listeners
+    audio.addEventListener('play', syncPlayUI);
+    audio.addEventListener('pause', syncPlayUI);
+    audio.addEventListener('loadedmetadata', () => {
+      audioTime.textContent = `${fmtTime(audio.currentTime)} / ${fmtTime(audio.duration)}`;
+    });
+    audio.addEventListener('timeupdate', () => {
+      if (audio.duration > 0) {
+        audioScrubFill.style.width = `${(audio.currentTime / audio.duration) * 100}%`;
+        audioTime.textContent = `${fmtTime(audio.currentTime)} / ${fmtTime(audio.duration)}`;
+      }
+    });
+    audio.addEventListener('ended', () => {
+      syncPlayUI();
+      if (autoPlay && index < slides.length - 1) {
+        autoAdvanceTimer = setTimeout(() => goTo(index + 1), 900);
+      }
+    });
+
+    // Controls
+    prevBtn.addEventListener('click', () => goTo(index - 1));
+    nextBtn.addEventListener('click', () => goTo(index + 1));
+    ttsPlayBtn.addEventListener('click', togglePlay);
+    speedBtn.addEventListener('click', () => {
+      speedIdx = (speedIdx + 1) % speeds.length;
+      audio.playbackRate = speeds[speedIdx];
+      speedBtn.textContent = `${speeds[speedIdx]}×`;
+    });
+    autoBtn.addEventListener('click', () => {
+      autoPlay = !autoPlay;
+      autoBtn.textContent = autoPlay ? 'Auto: On' : 'Auto: Off';
+      autoBtn.classList.toggle('active-toggle', autoPlay);
+      if (autoPlay && audio.paused) togglePlay();
+    });
+    captionBtn.addEventListener('click', () => toggleCaptions());
+    closeCaptionBtn.addEventListener('click', () => toggleCaptions(false));
+    overviewBtn.addEventListener('click', () => toggleOverview());
+    closeOverview.addEventListener('click', () => toggleOverview(false));
+    printBtn.addEventListener('click', () => window.print());
+
+    audioScrub.addEventListener('click', (e) => {
+      if (!audio.duration) return;
+      const rect = audioScrub.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      audio.currentTime = ratio * audio.duration;
+    });
+
+    progressBar.addEventListener('click', (e) => {
+      const rect = progressBar.getBoundingClientRect();
+      const ratio = (e.clientX - rect.left) / rect.width;
+      goTo(Math.floor(ratio * slides.length));
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        toggleOverview(false);
+        return;
+      }
+      if (e.key.toLowerCase() === 'o') {
+        toggleOverview();
+        return;
+      }
+      if (overview.classList.contains('open')) return;
+
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'PageDown') {
+        e.preventDefault();
+        goTo(index + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault();
+        goTo(index - 1);
+      } else if (e.key === 'Home') {
+        goTo(0);
+      } else if (e.key === 'End') {
+        goTo(slides.length - 1);
+      } else if (e.key.toLowerCase() === 'n' || e.key.toLowerCase() === 'a') {
+        togglePlay();
+      } else if (e.key.toLowerCase() === 't') {
+        toggleCaptions();
+      } else if (e.key.toLowerCase() === 'f') {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      } else if (e.key.toLowerCase() === 'p') {
+        window.print();
+      }
+    });
+
+    // Touch swipe support
+    let touchStartX = null;
+    document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+    document.addEventListener('touchend', (e) => {
+      if (touchStartX === null) return;
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(dx) > 45) goTo(index + (dx < 0 ? 1 : -1));
+      touchStartX = null;
+    }, { passive: true });
+
+    // Restore slide from URL hash
+    const match = location.hash.match(/^#slide-(\d+)$/);
+    if (match) index = Math.max(0, Math.min(slides.length - 1, parseInt(match[1], 10) - 1));
+    update(true);
+  })();
+</script>
+</body>
+</html>
