@@ -1,17 +1,19 @@
-# AI Foundations & Recurrent-Diffusion Architecture — Narrated Slide Deck
+# AI Foundations and Recurrent-Diffusion Architecture
 
-An interactive, self-contained 13-slide HTML presentation with built-in neural TTS audio explanations, read-along captions, C code examples, and SVG architecture diagrams.
+A self-contained 13-slide HTML deck on neural network foundations, training mechanics, and recurrent-diffusion hybrid architectures. Each slide has narrated TTS audio, optional read-along captions, C code examples, and SVG diagrams.
 
-Built from [`data/ai_learning_handoff.json`](data/ai_learning_handoff.json) as a structured synthesis covering neural network foundations, training mechanics, recurrent-diffusion hybrid experiments, consciousness philosophy, and an 8-step C + ML learning roadmap.
+**Live:** [sdefendre.github.io/ai-foundations-slides](https://sdefendre.github.io/ai-foundations-slides/)
 
-## Live Demo
+## What it does
 
-Once GitHub Pages is enabled on `main`, the deck is served directly at:
-`https://sdefendre.github.io/ai-foundations-slides/`
+- **13 slides in one file.** All markup, styles, and scripts live in `index.html`. No build step, no frameworks, no external assets.
+- **Narrated slides.** Each slide has an MP3 explanation in `audio/` and a transcript you can show as a caption drawer.
+- **Presenter controls.** Keyboard navigation, hands-free auto-advance, playback speed, a slide grid overview, fullscreen, and print-to-PDF in landscape.
+- **C-first material.** Single-neuron and training-loop examples in C, plus SVG architecture diagrams.
 
-## Running Locally
+## Run locally
 
-No build step or server required — just open `index.html` in any modern browser (keeping the `audio/` directory beside it):
+Nothing to install. Keep `audio/` next to `index.html`:
 
 ```bash
 git clone https://github.com/Sdefendre/ai-foundations-slides.git
@@ -19,46 +21,80 @@ cd ai-foundations-slides
 open index.html
 ```
 
-## Controls & Shortcuts
+The deck also runs from any static server if your browser is strict about local files:
 
-| Action | Shortcut / Control |
+```bash
+python3 -m http.server 8000
+```
+
+Then open `http://localhost:8000`.
+
+## Controls
+
+| Action | Shortcut or control |
 | --- | --- |
-| Next / Previous slide | `→` / `←` or `Space` |
-| Play / Pause TTS explanation | `N` (or click **▶ Explain**) |
-| Toggle read-along captions | `T` (or click **Notes**) |
-| Hands-free mode | Click **Auto: On** (auto-plays & auto-advances) |
-| Playback speed | Click **1.0×** (`1.0× → 1.25× → 1.5× → 0.85×`) |
-| Slide grid overview | `O` (or click **Grid**) |
+| Next / previous slide | `→` / `←`, `Space`, `PageDown` / `PageUp`, or the arrow buttons |
+| First / last slide | `Home` / `End` |
+| Play or pause narration | `N` or `A`, or click **▶ Explain** |
+| Show or hide captions | `T`, or click **Notes** |
+| Hands-free mode | Click **Auto: On** (auto-plays and auto-advances) |
+| Playback speed | Click the speed button: `1.0×` → `1.25×` → `1.5×` → `0.85×` |
+| Slide grid overview | `O`, or click **Grid**. `Esc` closes it |
 | Fullscreen | `F` |
-| Export to PDF | `P` (or click **PDF** → Save as PDF in landscape) |
+| Export to PDF | `P`, or click **PDF**, then save as PDF in landscape |
 
-## Slide Outline
+## Slide outline
 
-1. **Title & Research Handoff** — Purpose, learner context, and C-first approach
-2. **Deck Roadmap** — 6 chapters + separating architecture, objective, and decoding
-3. **Foundations I** — Perceptron (1957), Sigmoid, and MLP with C snippets
-4. **Foundations II** — Cellular Automata (Game of Life), CNNs, and AlexNet
-5. **Foundations III** — RNN, Transformer, Diffusion, and Recurrent Transformer
-6. **How Networks Learn** — 4-step training loop + single-neuron C example
-7. **Architecture Hybrids** — RNN+Transformer, Pretrained→Diffusion, Pretrained→Recurrent, and Combined
-8. **Experimental Benchmark Plan** — Candidate small models and 4-arm matched-compute comparison
-9. **Case Study: Inkling 2 Mini *(Unverified)*** — Reported architecture diagram, specs, and verification caveats
-10. **Inkling: Connections & 8 Proposed Research Gaps** — Conceptual links and proposed extensions
-11. **Consciousness, Qualia & Epistemic Limits** — Hard problem, IIT/GWT/RPT, and epistemic boundaries
-12. **Proposed Research Architecture *(Hypothetical)*** — 10-stage pipeline, ablation priorities, and risks
-13. **Learning Roadmap** — 14 explored topics and 8 next milestones
+1. **Title and research handoff**: purpose, learner context, C-first approach
+2. **Deck roadmap**: 6 chapters, plus the split between architecture, objective, and decoding
+3. **Foundations I**: perceptron (1957), sigmoid, MLP, with C snippets
+4. **Foundations II**: cellular automata (Game of Life), CNNs, AlexNet
+5. **Foundations III**: RNN, transformer, diffusion, recurrent transformer
+6. **How networks learn**: the 4-step training loop and a single-neuron C example
+7. **Architecture hybrids**: RNN plus transformer, pretrained to diffusion, pretrained to recurrent, combined
+8. **Experimental benchmark plan**: candidate small models and a 4-arm matched-compute comparison
+9. **Case study, Inkling 2 Mini (unverified)**: reported architecture, specs, and verification caveats
+10. **Inkling connections and 8 proposed research gaps**: conceptual links and proposed extensions
+11. **Consciousness, qualia, and epistemic limits**: the hard problem, IIT/GWT/RPT, and epistemic boundaries
+12. **Proposed research architecture (hypothetical)**: 10-stage pipeline, ablation priorities, risks
+13. **Learning roadmap**: 14 explored topics and 8 next milestones
 
-> **Epistemic Note:** Claims regarding Inkling 2 Mini (Slides 9–10) are explicitly flagged as unverified and should be checked against primary sources. The proposed hybrid pipeline (Slide 12) is hypothetical and unvalidated.
+Claims about Inkling 2 Mini (slides 9 and 10) are flagged in the deck as unverified and should be checked against primary sources. The pipeline on slide 12 is hypothetical and untested. Source notes are in [`data/ai_learning_handoff.json`](data/ai_learning_handoff.json).
 
-## Regenerating TTS Audio
+## Regenerating narration
 
-The 13 MP3 tracks in `audio/` were synthesized with [`edge-tts`](https://github.com/rany2/edge-tts) (`en-US-AndrewMultilingualNeural`). To customize or regenerate them:
+`scripts/generate_narration.py` writes `audio/slide-01.mp3` through `audio/slide-13.mp3` from the narration text in the script, using [`edge-tts`](https://github.com/rany2/edge-tts) with the `en-US-AndrewMultilingualNeural` voice. It also rewrites `audio/transcripts.json`.
+
+The script skips any MP3 that already exists and is larger than 1 KB, so clear the old files first:
 
 ```bash
 rm -f audio/slide-*.mp3
 uv run --with edge-tts python3 scripts/generate_narration.py
 ```
 
+Without `uv`, install the package and run the script directly:
+
+```bash
+pip install edge-tts
+python3 scripts/generate_narration.py
+```
+
+The captions shown in the deck come from the `NARRATIONS` list embedded in `index.html`. Editing the script changes the audio, not the captions on screen, so update both if you change the wording.
+
+## Structure
+
+```text
+ai-foundations-slides/
+  index.html                     deck markup, styles, slide content, and controls
+  audio/                         slide-01.mp3 to slide-13.mp3, plus transcripts.json
+  data/ai_learning_handoff.json  source notes the deck was built from
+  scripts/generate_narration.py  regenerates the MP3 tracks with edge-tts
+```
+
+## Contributing
+
+Issues and pull requests are welcome. If you edit a slide, keep the C snippets and diagram labels consistent with the surrounding text.
+
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © Steve Defendre
