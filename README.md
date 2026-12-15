@@ -79,7 +79,7 @@ pip install edge-tts
 python3 scripts/generate_narration.py
 ```
 
-The captions shown in the deck come from the `NARRATIONS` list embedded in `index.html`. Editing the script changes the audio, not the captions on screen, so update both if you change the wording.
+The generator writes the MP3s and `audio/transcripts.json` from its narration list. The deck reads captions from its own `NARRATIONS` list in [index.html](index.html). When you change the wording, update both lists, regenerate the audio and transcript, then play the affected slides to check timing and captions.
 
 ## Structure
 
