@@ -29,10 +29,16 @@ async function main() {
     await page.waitForTimeout(1100);
     const stopped = await page.evaluate(() => location.hash);
     await page.evaluate(() => document.activeElement.blur());
+    await page.keyboard.press('Control+t');
+    await page.keyboard.press('Control+o');
+    const modified = await page.evaluate(() => [
+      document.getElementById('captionDrawer').classList.contains('open'),
+      document.getElementById('overview').classList.contains('open'),
+    ]);
     await page.keyboard.press('Space');
     const next = await page.evaluate(() => location.hash);
-    assert.deepEqual({ keyboard, stopped, next }, {
-      keyboard: ['#slide-1', true], stopped: '#slide-1', next: '#slide-2',
+    assert.deepEqual({ keyboard, stopped, modified, next }, {
+      keyboard: ['#slide-1', true], stopped: '#slide-1', modified: [false, false], next: '#slide-2',
     });
   } finally {
     await browser.close();
