@@ -49,7 +49,7 @@ Focus **Notes** with Tab, then press Space. The transcript should toggle without
 
 To check auto-advance, turn Auto on and switch it off just as narration ends. The deck should stay on the same slide after the 900 ms pause.
 
-For the automated check on branches that include `tests/controls.cjs`, run these commands from the repository root. The test uses a simulated end event and does not play audio.
+For the automated check, run these commands from the repository root. The test uses a simulated end event and does not play audio.
 
 ```sh
 npm install --no-save --package-lock=false playwright
@@ -105,6 +105,7 @@ ai-foundations-slides/
   audio/                         slide-01.mp3 to slide-13.mp3, plus transcripts.json
   data/ai_learning_handoff.json  source notes the deck was built from
   scripts/generate_narration.py  regenerates the MP3 tracks with edge-tts
+  tests/controls.cjs             Playwright check for presenter keyboard and auto-advance controls
 ```
 
 ## Contributing
