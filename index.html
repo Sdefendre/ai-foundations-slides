@@ -1706,6 +1706,7 @@ output = <span class="fn">decoder</span>(message);</pre>
     });
     autoBtn.addEventListener('click', () => {
       autoPlay = !autoPlay;
+      if (!autoPlay) clearTimeout(autoAdvanceTimer);
       autoBtn.textContent = autoPlay ? 'Auto: On' : 'Auto: Off';
       autoBtn.classList.toggle('active-toggle', autoPlay);
       if (autoPlay && audio.paused) togglePlay();
@@ -1740,6 +1741,8 @@ output = <span class="fn">decoder</span>(message);</pre>
       }
       if (overview.classList.contains('open')) return;
 
+      // Let Space activate a focused control instead of moving to the next slide.
+      if (e.key === ' ' && e.target instanceof HTMLButtonElement) return;
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'PageDown') {
         e.preventDefault();
         goTo(index + 1);
