@@ -37,11 +37,27 @@ Then open `http://localhost:8000`.
 | First / last slide | `Home` / `End` |
 | Play or pause narration | `N` or `A`, or click **▶ Explain** |
 | Show or hide captions | `T`, or click **Notes** |
-| Hands-free mode | Click **Auto: On** (auto-plays and auto-advances) |
+| Hands-free mode | Click **Auto: Off** to start narration and advance automatically. Click **Auto: On** to stop advancing. |
 | Playback speed | Click the speed button: `1.0×` → `1.25×` → `1.5×` → `0.85×` |
 | Slide grid overview | `O`, or click **Grid**. `Esc` closes it |
 | Fullscreen | `F` |
 | Export to PDF | `P`, or click **PDF**, then save as PDF in landscape |
+
+### Check the presenter controls
+
+Focus **Notes** with Tab, then press Space. The transcript should toggle without changing the slide. With focus on the slide background, Space should advance one slide.
+
+To check auto-advance, turn Auto on and switch it off just as narration ends. The deck should stay on the same slide after the 900 ms pause.
+
+For the automated check on branches that include `tests/controls.cjs`, run these commands from the repository root. The test uses a simulated end event and does not play audio.
+
+```sh
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node tests/controls.cjs
+```
+
+If Chrome is already installed, skip the Chromium download and run `CHROME_CHANNEL=chrome node tests/controls.cjs` instead.
 
 ## Slide outline
 
